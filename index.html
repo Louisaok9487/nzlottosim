@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NZ Lotto Powerball Simulator</title>
+<style>
+  :root{
+    --red:#c8102e;
+    --darkred:#8f0b21;
+    --gold:#ffc72c;
+    --gold-dark:#e0a800;
+    --navy:#161a2b;
+    --panel:#1f2438;
+    --panel-light:#2a3050;
+    --green:#2ecc71;
+    --grey:#8a90a6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Roboto, Arial, sans-serif;
+    background:radial-gradient(circle at top, #232842 0%, #0e1120 65%);
+    color:#fff;
+    min-height:100vh;
+    padding-bottom:40px;
+  }
+  header{
+    background:linear-gradient(135deg,var(--red),var(--darkred));
+    padding:18px 20px 22px;
+    text-align:center;
+    box-shadow:0 4px 18px rgba(0,0,0,.5);
+    position:relative;
+    overflow:hidden;
+  }
+  header::after{
+    content:"";
+    position:absolute;top:-50%;left:-10%;width:120%;height:200%;
+    background:radial-gradient(circle, rgba(255,255,255,.08) 0%, transparent 60%);
+    pointer-events:none;
+  }
+  h1{margin:0;font-size:26px;letter-spacing:1px;text-shadow:0 2px 4px rgba(0,0,0,.4);}
+  h1 span{color:var(--gold);}
+  .subtitle{margin:4px 0 14px;font-size:13px;opacity:.85;}
+  .top-stats{
+    display:flex;justify-content:center;gap:14px;flex-wrap:wrap;
+  }
+  .stat-chip{
+    background:rgba(0,0,0,.28);
+    border:1px solid rgba(255,255,255,.15);
+    border-radius:12px;
+    padding:8px 16px;
+    min-width:120px;
+  }
+  .stat-chip .label{font-size:11px;text-transform:uppercase;opacity:.75;letter-spacing:.5px;}
+  .stat-chip .value{font-size:19px;font-weight:700;margin-top:2px;}
+  #balanceVal{color:#fff;}
+  #balanceVal.low{color:#ff8080;}
+  #jackpotVal{color:var(--gold);text-shadow:0 0 10px rgba(255,199,44,.6);}
+  .jackpot-chip{
+    background:linear-gradient(135deg, rgba(255,199,44,.18), rgba(255,199,44,.05));
+    border-color:rgba(255,199,44,.5);
+    min-width:170px;
+  }
+  .jackpot-chip .value{font-size:23px;animation:pulseGold 2s infinite;}
+  @keyframes pulseGold{
+    0%,100%{text-shadow:0 0 8px rgba(255,199,44,.5);}
+    50%{text-shadow:0 0 18px rgba(255,199,44,.95);}
+  }
+  main{max-width:900px;margin:22px auto;padding:0 16px;}
+  .card{
+    background:var(--panel);
+    border-radius:16px;
+    padding:20px;
+    margin-bottom:18px;
+    box-shadow:0 6px 20px rgba(0,0,0,.35);
+    border:1px solid rgba(255,255,255,.06);
+  }
+  .card h2{
+    margin:0 0 14px;
+    font-size:17px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .card h2 .num{
+    background:var(--gold);color:#231a00;border-radius:50%;
+    width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:13px;font-weight:800;
+  }
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .chip{
+    background:var(--panel-light);
+    border:1.5px solid transparent;
+    color:#fff;
+    padding:8px 14px;
+    border-radius:20px;
+    cursor:pointer;
+    font-size:14px;
+    transition:.15s;
+  }
+  .chip:hover{background:#37406a;}
+  .chip.active{
+    border-color:var(--gold);
+    background:rgba(255,199,44,.15);
+    color:var(--gold);
+    font-weight:700;
+  }
+  .row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:12px;}
+  .field label{font-size:13px;opacity:.8;display:block;margin-bottom:4px;}
+  input[type=number]{
+    background:var(--panel-light);border:1px solid rgba(255,255,255,.15);
+    color:#fff;padding:8px 10px;border-radius:8px;width:90px;font-size:15px;
+  }
+  .toggle-wrap{display:flex;align-items:center;gap:10px;background:var(--panel-light);padding:8px 14px;border-radius:10px;}
+  .switch{position:relative;width:44px;height:24px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{
+    position:absolute;cursor:pointer;inset:0;background:#555;border-radius:24px;transition:.2s;
+  }
+  .slider::before{
+    content:"";position:absolute;height:18px;width:18px;left:3px;bottom:3px;
+    background:white;border-radius:50%;transition:.2s;
+  }
+  input:checked + .slider{background:var(--red);}
+  input:checked + .slider::before{transform:translateX(20px);}
+  .cost-box{
+    background:linear-gradient(135deg,#2a3050,#1c2038);
+    border:1px solid rgba(255,199,44,.3);
+    border-radius:12px;padding:14px 18px;
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  }
+  .cost-box .breakdown{font-size:12.5px;opacity:.8;line-height:1.5;}
+  .cost-box .total{font-size:22px;font-weight:800;color:var(--gold);}
+  button.primary{
+    background:linear-gradient(135deg,var(--gold),var(--gold-dark));
+    color:#241a00;border:none;padding:13px 26px;border-radius:12px;
+    font-size:16px;font-weight:800;cursor:pointer;
+    box-shadow:0 4px 14px rgba(255,199,44,.35);
+    transition:.15s;
+  }
+  button.primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 20px rgba(255,199,44,.5);}
+  button.primary:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none;}
+  button.secondary{
+    background:var(--panel-light);color:#fff;border:1px solid rgba(255,255,255,.2);
+    padding:10px 20px;border-radius:10px;cursor:pointer;font-size:14px;
+  }
+  button.secondary:hover{background:#37406a;}
+  #buyBtnWrap{display:flex;justify-content:center;margin-top:16px;}
+
+  .lines-preview{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;margin-top:14px;padding-right:4px;}
+  .lines-preview::-webkit-scrollbar{width:6px;}
+  .lines-preview::-webkit-scrollbar-thumb{background:#444a68;border-radius:4px;}
+  .line-row{
+    display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.03);
+    border-radius:8px;padding:6px 10px;font-size:13px;flex-wrap:wrap;
+  }
+  .line-idx{opacity:.5;width:26px;flex-shrink:0;}
+
+  .ball{
+    width:36px;height:36px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;color:#1a1a1a;
+    background:#f4f4f4;border:2px solid #d8d8d8;
+    box-shadow:inset 0 -3px 4px rgba(0,0,0,.15), 0 2px 3px rgba(0,0,0,.3);
+    flex-shrink:0;
+  }
+  .ball.pb{background:var(--red);color:#fff;border-color:#7a0a1e;}
+  .ball.small{width:26px;height:26px;font-size:11px;}
+  .ball.matched{background:var(--green);color:#04270f;border-color:#1f9b52;box-shadow:0 0 10px rgba(46,204,113,.7);}
+  .ball.matched-bonus{background:var(--gold);color:#241a00;border-color:#b98700;box-shadow:0 0 10px rgba(255,199,44,.7);}
+  .ball.matched-pb{background:#ff3b3b;color:#fff;border-color:#a30000;box-shadow:0 0 12px rgba(255,59,59,.85);}
+
+  /* draw section */
+  #drawSection{display:none;}
+  .draw-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;opacity:.7;margin-bottom:8px;}
+  .draw-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+  .slot{
+    width:52px;height:52px;border-radius:50%;
+    background:rgba(255,255,255,.05);border:2px dashed rgba(255,255,255,.2);
+    display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:800;
+    color:#fff;
+  }
+  .slot.filled{
+    border-style:solid;
+    animation:pop .5s cubic-bezier(.34,1.56,.64,1);
+    background:#f4f4f4;color:#1a1a1a;border-color:#d8d8d8;
+    box-shadow:inset 0 -3px 5px rgba(0,0,0,.15), 0 3px 8px rgba(0,0,0,.4);
+  }
+  .slot.bonus.filled{background:var(--gold);color:#241a00;border-color:#b98700;}
+  .slot.pb.filled{background:var(--red);color:#fff;border-color:#7a0a1e;}
+  @keyframes pop{
+    0%{transform:scale(.2) rotate(-30deg);opacity:0;}
+    60%{transform:scale(1.15) rotate(8deg);opacity:1;}
+    100%{transform:scale(1) rotate(0);}
+  }
+  .divider-label{font-size:12px;color:var(--grey);margin:0 6px;}
+
+  /* results */
+  #resultsSection{display:none;}
+  .result-banner{
+    text-align:center;padding:16px;border-radius:12px;margin-bottom:16px;font-size:17px;font-weight:700;
+  }
+  .result-banner.win{background:rgba(46,204,113,.15);border:1px solid rgba(46,204,113,.5);color:#7CFCA0;}
+  .result-banner.lose{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);color:#ccc;}
+  .result-banner.jackpot{background:rgba(255,199,44,.18);border:1px solid rgba(255,199,44,.7);color:var(--gold);font-size:20px;}
+  table.results-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;}
+  table.results-table th{text-align:left;padding:8px 6px;opacity:.6;font-weight:600;border-bottom:1px solid rgba(255,255,255,.1);}
+  table.results-table td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:middle;}
+  .division-tag{
+    background:var(--panel-light);padding:3px 9px;border-radius:20px;font-size:11.5px;font-weight:700;
+  }
+  .division-tag.win{background:rgba(46,204,113,.2);color:#7CFCA0;}
+  .division-tag.jackpot{background:rgba(255,199,44,.25);color:var(--gold);}
+  .prize-cell{font-weight:800;color:var(--gold);}
+
+  /* stats */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;}
+  .stats-grid .item{background:rgba(255,255,255,.03);border-radius:10px;padding:10px 12px;text-align:center;}
+  .stats-grid .item .label{font-size:11px;opacity:.65;}
+  .stats-grid .item .value{font-size:17px;font-weight:800;margin-top:3px;}
+  .stats-grid .item .value.pos{color:#7CFCA0;}
+  .stats-grid .item .value.neg{color:#ff8080;}
+
+  details.paytable summary{cursor:pointer;font-weight:700;font-size:15px;padding:4px 0;}
+  table.pay{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:10px;}
+  table.pay th,table.pay td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;}
+  table.pay th{opacity:.65;font-weight:600;}
+  table.pay tr.pb-row td:first-child{color:var(--gold);}
+  .note{font-size:12px;opacity:.65;margin-top:10px;line-height:1.5;}
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed;top:-20px;width:9px;height:14px;z-index:999;pointer-events:none;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    to{transform:translateY(110vh) rotate(540deg);opacity:.2;}
+  }
+
+  /* modal */
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;
+    align-items:center;justify-content:center;z-index:1000;padding:20px;
+  }
+  .modal-overlay.show{display:flex;}
+  .modal-box{
+    background:var(--panel);border-radius:18px;padding:30px;max-width:460px;width:100%;
+    text-align:center;border:1px solid rgba(255,199,44,.3);
+  }
+  .modal-box h2{color:var(--gold);margin-top:0;}
+  .modal-box .stats-grid{margin:18px 0;}
+
+  #muteBtn{
+    position:absolute;top:14px;right:16px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.2);
+    color:#fff;border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;
+  }
+  footer{text-align:center;font-size:11.5px;opacity:.5;margin-top:20px;padding:0 16px;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<header>
+  <button id="muteBtn">🔊 Sound On</button>
+  <h1>🎱 NZ <span>Powerball</span> Simulator</h1>
+  <div class="subtitle">A fun &amp; educational play-money simulation of Lotto NZ's Lotto + Powerball draw</div>
+  <div class="top-stats">
+    <div class="stat-chip"><div class="label">Balance</div><div class="value" id="balanceVal">$2,000.00</div></div>
+    <div class="stat-chip jackpot-chip"><div class="label">Powerball Jackpot</div><div class="value" id="jackpotVal">$4,000,000</div></div>
+    <div class="stat-chip"><div class="label">Draws Played</div><div class="value" id="drawsVal">0</div></div>
+  </div>
+</header>
+
+<main>
+
+  <!-- BUY TICKET -->
+  <div class="card" id="buyCard">
+    <h2><span class="num">1</span> Choose your ticket</h2>
+    <div class="field" style="margin-bottom:10px;">
+      <label>Quick pick number of lines (min 4)</label>
+      <div class="chips" id="lineChips"></div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label>Custom lines</label>
+        <input type="number" id="customLines" min="4" max="50" value="10">
+      </div>
+      <div class="toggle-wrap">
+        <label class="switch">
+          <input type="checkbox" id="pbToggle" checked>
+          <span class="slider"></span>
+        </label>
+        <div>
+          <div style="font-weight:700;">Add Powerball</div>
+          <div style="font-size:11.5px;opacity:.7;">+$0.80 per line</div>
+        </div>
+      </div>
+      <button class="secondary" id="reshuffleBtn">🎲 Re-shuffle my numbers</button>
+    </div>
+
+    <div class="cost-box">
+      <div class="breakdown" id="costBreakdown">10 lines × $0.70 + Powerball $0.80 = $15.00</div>
+      <div class="total" id="costTotal">$15.00</div>
+    </div>
+
+    <div class="lines-preview" id="linesPreview"></div>
+
+    <div id="buyBtnWrap">
+      <button class="primary" id="buyBtn">🎟️ Buy Ticket &amp; Draw</button>
+    </div>
+  </div>
+
+  <!-- DRAW ANIMATION -->
+  <div class="card" id="drawSection">
+    <h2><span class="num">2</span> The draw</h2>
+    <div class="draw-label">Winning numbers (drawn from 40 balls)</div>
+    <div class="draw-row" id="mainSlots"></div>
+    <div class="draw-row">
+      <span class="divider-label">Bonus Ball</span>
+      <div class="slot bonus" id="bonusSlot">?</div>
+      <span class="divider-label" style="margin-left:20px;">Powerball</span>
+      <div class="slot pb" id="pbSlot">?</div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="card" id="resultsSection">
+    <h2><span class="num">3</span> Results</h2>
+    <div id="resultBanner" class="result-banner"></div>
+    <div style="overflow-x:auto;">
+      <table class="results-table">
+        <thead><tr><th>#</th><th>Numbers</th><th>PB</th><th>Division</th><th>Prize</th></tr></thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+    <div style="text-align:center;margin-top:18px;">
+      <button class="primary" id="nextDrawBtn">▶ Next Draw</button>
+    </div>
+  </div>
+
+  <!-- STATS -->
+  <div class="card">
+    <h2><span class="num">4</span> Your stats</h2>
+    <div class="stats-grid">
+      <div class="item"><div class="label">Total Spent</div><div class="value" id="statSpent">$0.00</div></div>
+      <div class="item"><div class="label">Total Won</div><div class="value" id="statWon">$0.00</div></div>
+      <div class="item"><div class="label">Net Result</div><div class="value" id="statNet">$0.00</div></div>
+      <div class="item"><div class="label">Biggest Win</div><div class="value" id="statBest">$0.00</div></div>
+    </div>
+  </div>
+
+  <!-- PAYTABLE / EDUCATION -->
+  <div class="card">
+    <details class="paytable">
+      <summary>📊 Prize divisions &amp; real-world odds (per line)</summary>
+      <table class="pay">
+        <thead><tr><th>Div</th><th>Match</th><th>Odds (1 in...)</th><th>Sim. Prize</th></tr></thead>
+        <tbody>
+          <tr class="pb-row"><td>PB 1</td><td>6 + Powerball</td><td>38,383,800</td><td>Jackpot</td></tr>
+          <tr class="pb-row"><td>PB 2</td><td>5 + Bonus + Powerball</td><td>6,397,300</td><td>~$80k–$250k</td></tr>
+          <tr class="pb-row"><td>PB 3</td><td>5 + Powerball</td><td>193,858</td><td>~$1,500</td></tr>
+          <tr class="pb-row"><td>PB 4</td><td>4 + Bonus + Powerball</td><td>77,543</td><td>~$100</td></tr>
+          <tr class="pb-row"><td>PB 5</td><td>4 + Powerball</td><td>4,846</td><td>~$55</td></tr>
+          <tr class="pb-row"><td>PB 6</td><td>3 + Bonus + Powerball</td><td>3,635</td><td>~$38</td></tr>
+          <tr class="pb-row"><td>PB 7</td><td>3 + Powerball</td><td>352</td><td>$15</td></tr>
+          <tr><td>L1</td><td>6 (no Powerball match)</td><td>3,838,380</td><td>$1,000,000</td></tr>
+          <tr><td>L2</td><td>5 + Bonus</td><td>639,730</td><td>~$15k–$45k</td></tr>
+          <tr><td>L3</td><td>5</td><td>19,386</td><td>~$620</td></tr>
+          <tr><td>L4</td><td>4 + Bonus</td><td>7,754</td><td>~$54</td></tr>
+          <tr><td>L5</td><td>4</td><td>485</td><td>~$30</td></tr>
+          <tr><td>L6</td><td>3 + Bonus</td><td>363</td><td>~$21</td></tr>
+          <tr><td>L7</td><td>3</td><td>35</td><td>~$5</td></tr>
+        </tbody>
+      </table>
+      <div class="note">
+        This simulator draws 6 real random numbers from 1–40 plus a Bonus Ball, and an independent Powerball from 1–10 — exactly like the real Lotto NZ machines — so the odds above emerge naturally from the randomness, they aren't rigged. Real Powerball Division 1 odds are about 1 in 38.4 million per line: even playing 20 lines twice a week, you'd expect to wait roughly <strong>18,000+ years</strong> on average to strike it. Simulated prize amounts are approximations of real historical averages for entertainment/education — this game uses no real money.
+      </div>
+    </details>
+  </div>
+
+</main>
+
+<footer>
+  Educational simulation only — not affiliated with Lotto New Zealand. No real money is involved. If gambling is affecting you or someone you know, contact the NZ Gambling Helpline free on 0800 654 655.
+</footer>
+
+<div class="modal-overlay" id="gameOverModal">
+  <div class="modal-box">
+    <h2>💸 Game Over</h2>
+    <p>You've run out of money for even a minimum 4-line ticket. Here's how your Powerball journey went:</p>
+    <div class="stats-grid">
+      <div class="item"><div class="label">Draws Played</div><div class="value" id="goDraws">0</div></div>
+      <div class="item"><div class="label">Total Spent</div><div class="value" id="goSpent">$0.00</div></div>
+      <div class="item"><div class="label">Total Won</div><div class="value" id="goWon">$0.00</div></div>
+      <div class="item"><div class="label">Biggest Win</div><div class="value" id="goBest">$0.00</div></div>
+    </div>
+    <p class="note">Real lottery games are designed so that, on average, players spend more than they win — that's how the community grants get funded. Thanks for playing responsibly (with fake money)!</p>
+    <button class="primary" id="restartBtn">🔄 Play Again</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- STATE ----------
+  const state = {
+    balance: 2000,
+    jackpot: 4000000,
+    drawsPlayed: 0,
+    totalSpent: 0,
+    totalWon: 0,
+    bestWin: 0,
+    linesCount: 10,
+    addPowerball: true,
+    currentLines: [],
+    mustBeWonNext: false,
+    soundOn: true,
+    busy: false,
+  };
+
+  const fmt = n => '$' + Number(n).toLocaleString('en-NZ', {minimumFractionDigits: (Number.isInteger(n)?0:2), maximumFractionDigits:2});
+  const fmt2 = n => '$' + Number(n).toLocaleString('en-NZ', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const sleep = ms => new Promise(r=>setTimeout(r,ms));
+  const rand = (min,max) => Math.floor(Math.random()*(max-min+1))+min;
+
+  // ---------- DOM ----------
+  const $ = id => document.getElementById(id);
+  const balanceVal = $('balanceVal'), jackpotVal = $('jackpotVal'), drawsVal = $('drawsVal');
+  const lineChips = $('lineChips'), customLines = $('customLines'), pbToggle = $('pbToggle');
+  const costBreakdown = $('costBreakdown'), costTotal = $('costTotal'), linesPreview = $('linesPreview');
+  const buyBtn = $('buyBtn'), reshuffleBtn = $('reshuffleBtn');
+  const drawSection = $('drawSection'), mainSlots = $('mainSlots'), bonusSlot = $('bonusSlot'), pbSlot = $('pbSlot');
+  const resultsSection = $('resultsSection'), resultBanner = $('resultBanner'), resultsBody = $('resultsBody');
+  const nextDrawBtn = $('nextDrawBtn');
+  const statSpent = $('statSpent'), statWon = $('statWon'), statNet = $('statNet'), statBest = $('statBest');
+  const muteBtn = $('muteBtn');
+  const gameOverModal = $('gameOverModal'), restartBtn = $('restartBtn');
+
+  const QUICK_LINES = [4,8,10,12,15,16,20];
+
+  // ---------- SOUND ----------
+  let audioCtx = null;
+  function beep(freq=880, dur=0.12, type='sine', delay=0, vol=0.18){
+    if(!state.soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      const t0 = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(vol, t0);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0+dur);
+    }catch(e){/* ignore */}
+  }
+  function ballDropSound(){ beep(rand(500,700),0.1,'triangle'); }
+  function winSound(){ beep(660,0.1); beep(880,0.12,'sine',0.12); beep(1100,0.15,'sine',0.24); }
+  function jackpotSound(){
+    [523,659,784,1047,1319].forEach((f,i)=>beep(f,0.22,'sawtooth',i*0.14,0.14));
+  }
+  muteBtn.addEventListener('click', ()=>{
+    state.soundOn = !state.soundOn;
+    muteBtn.textContent = state.soundOn ? '🔊 Sound On' : '🔇 Sound Off';
+  });
+
+  // ---------- CONFETTI ----------
+  function confettiBurst(count=80){
+    const colors = ['#ffc72c','#c8102e','#2ecc71','#3498db','#fff'];
+    for(let i=0;i<count;i++){
+      const el = document.createElement('div');
+      el.className = 'confetti-piece';
+      el.style.left = Math.random()*100+'vw';
+      el.style.background = colors[rand(0,colors.length-1)];
+      el.style.animationDuration = (2.5+Math.random()*2)+'s';
+      el.style.opacity = (0.7+Math.random()*0.3).toString();
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(), 5000);
+    }
+  }
+
+  // ---------- NUMBER POOL HELPERS ----------
+  function drawUnique(min, max, count, exclude){
+    exclude = exclude || [];
+    const pool = [];
+    for(let i=min;i<=max;i++) if(!exclude.includes(i)) pool.push(i);
+    for(let i=pool.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [pool[i],pool[j]] = [pool[j],pool[i]];
+    }
+    return pool.slice(0,count);
+  }
+
+  function generateLine(){
+    const numbers = drawUnique(1,40,6).sort((a,b)=>a-b);
+    const pb = rand(1,10);
+    return {numbers, pb};
+  }
+
+  function generateLines(n){
+    const lines = [];
+    for(let i=0;i<n;i++) lines.push(generateLine());
+    return lines;
+  }
+
+  // ---------- COST / UI SYNC ----------
+  function buildChips(){
+    lineChips.innerHTML = '';
+    QUICK_LINES.forEach(n=>{
+      const c = document.createElement('div');
+      c.className = 'chip' + (n===state.linesCount ? ' active':'');
+      c.textContent = n + ' lines';
+      c.addEventListener('click', ()=>{
+        state.linesCount = n;
+        customLines.value = n;
+        refreshAll();
+      });
+      lineChips.appendChild(c);
+    });
+  }
+
+  function currentCost(){
+    const lotto = state.linesCount * 0.70;
+    const pb = state.addPowerball ? state.linesCount * 0.80 : 0;
+    return {lotto, pb, total: lotto+pb};
+  }
+
+  function refreshCost(){
+    const c = currentCost();
+    costBreakdown.textContent = `${state.linesCount} lines × $0.70` +
+      (state.addPowerball ? ` + Powerball ($0.80 × ${state.linesCount}) = $${c.lotto.toFixed(2)} + $${c.pb.toFixed(2)}` : ` = $${c.lotto.toFixed(2)} (no Powerball)`);
+    costTotal.textContent = fmt2(c.total);
+    buyBtn.disabled = state.balance < c.total || state.busy;
+  }
+
+  function renderLinesPreview(){
+    linesPreview.innerHTML = '';
+    state.currentLines.forEach((line,idx)=>{
+      const row = document.createElement('div');
+      row.className = 'line-row';
+      row.id = 'lineRow'+idx;
+      let html = `<span class="line-idx">#${idx+1}</span>`;
+      line.numbers.forEach(n=> html += `<span class="ball small" data-line="${idx}" data-num="${n}">${n}</span>`);
+      if(state.addPowerball) html += `<span class="ball small pb" data-line="${idx}" data-pb="1">${line.pb}</span>`;
+      row.innerHTML = html;
+      linesPreview.appendChild(row);
+    });
+  }
+
+  function refreshAll(){
+    buildChips();
+    customLines.value = state.linesCount;
+    state.currentLines = generateLines(state.linesCount);
+    renderLinesPreview();
+    refreshCost();
+    updateHeader();
+  }
+
+  function updateHeader(){
+    balanceVal.textContent = fmt2(state.balance);
+    balanceVal.className = state.balance < 6 ? 'low' : '';
+    jackpotVal.textContent = fmt(state.jackpot);
+    drawsVal.textContent = state.drawsPlayed;
+    statSpent.textContent = fmt2(state.totalSpent);
+    statWon.textContent = fmt2(state.totalWon);
+    const net = state.totalWon - state.totalSpent;
+    statNet.textContent = (net>=0?'+':'') + fmt2(net);
+    statNet.className = 'value ' + (net>=0?'pos':'neg');
+    statBest.textContent = fmt2(state.bestWin);
+  }
+
+  function animateNumber(el, from, to, duration){
+    const start = performance.now();
+    function step(now){
+      const p = Math.min(1,(now-start)/duration);
+      const val = Math.round(from + (to-from)*p);
+      el.textContent = fmt(val);
+      if(p<1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---------- EVENTS: setup ----------
+  customLines.addEventListener('input', ()=>{
+    let v = parseInt(customLines.value)||4;
+    v = Math.max(4, Math.min(50, v));
+    state.linesCount = v;
+    refreshAll();
+  });
+  pbToggle.addEventListener('change', ()=>{
+    state.addPowerball = pbToggle.checked;
+    renderLinesPreview();
+    refreshCost();
+  });
+  reshuffleBtn.addEventListener('click', ()=>{
+    state.currentLines = generateLines(state.linesCount);
+    renderLinesPreview();
+  });
+
+  // ---------- PRIZE LOGIC ----------
+  function pbSecondaryPrize(){ return rand(80000,250000); }
+  function lottoSecondaryPrize(){ return rand(15000,45000); }
+
+  function getPrize(mainMatches, hasBonus, pbMatched){
+    if(pbMatched){
+      if(mainMatches===6) return {div:'PB1', label:'PB Div 1 — JACKPOT!', jackpot:true};
+      if(mainMatches===5 && hasBonus) return {div:'PB2', label:'PB Div 2', prize: pbSecondaryPrize()};
+      if(mainMatches===5) return {div:'PB3', label:'PB Div 3', prize: 1500};
+      if(mainMatches===4 && hasBonus) return {div:'PB4', label:'PB Div 4', prize: 100};
+      if(mainMatches===4) return {div:'PB5', label:'PB Div 5', prize: 55};
+      if(mainMatches===3 && hasBonus) return {div:'PB6', label:'PB Div 6', prize: 38};
+      if(mainMatches===3) return {div:'PB7', label:'PB Div 7', prize: 15};
+      return null;
+    } else {
+      if(mainMatches===6) return {div:'L1', label:'Lotto Div 1', prize: 1000000};
+      if(mainMatches===5 && hasBonus) return {div:'L2', label:'Lotto Div 2', prize: lottoSecondaryPrize()};
+      if(mainMatches===5) return {div:'L3', label:'Lotto Div 3', prize: 620};
+      if(mainMatches===4 && hasBonus) return {div:'L4', label:'Lotto Div 4', prize: 54};
+      if(mainMatches===4) return {div:'L5', label:'Lotto Div 5', prize: 30};
+      if(mainMatches===3 && hasBonus) return {div:'L6', label:'Lotto Div 6', prize: 21};
+      if(mainMatches===3) return {div:'L7', label:'Lotto Div 7', prize: 5};
+      return null;
+    }
+  }
+
+  // ---------- BUY & DRAW FLOW ----------
+  buyBtn.addEventListener('click', startDraw);
+  nextDrawBtn.addEventListener('click', ()=>{
+    resultsSection.style.display = 'none';
+    drawSection.style.display = 'none';
+    $('buyCard').style.display = 'block';
+    if(state.balance < minTicketCost()){
+      showGameOver();
+    } else {
+      refreshAll();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+  });
+  restartBtn.addEventListener('click', ()=>{
+    state.balance = 2000;
+    state.jackpot = 4000000;
+    state.drawsPlayed = 0;
+    state.totalSpent = 0;
+    state.totalWon = 0;
+    state.bestWin = 0;
+    state.mustBeWonNext = false;
+    gameOverModal.classList.remove('show');
+    $('buyCard').style.display = 'block';
+    refreshAll();
+  });
+
+  function minTicketCost(){
+    return state.addPowerball ? 4*1.5 : 4*0.70;
+  }
+
+  function showGameOver(){
+    $('goDraws').textContent = state.drawsPlayed;
+    $('goSpent').textContent = fmt2(state.totalSpent);
+    $('goWon').textContent = fmt2(state.totalWon);
+    $('goBest').textContent = fmt2(state.bestWin);
+    gameOverModal.classList.add('show');
+  }
+
+  async function startDraw(){
+    if(state.busy) return;
+    const cost = currentCost().total;
+    if(state.balance < cost) return;
+    state.busy = true;
+    state.balance -= cost;
+    state.totalSpent += cost;
+    updateHeader();
+
+    $('buyCard').style.display = 'none';
+    drawSection.style.display = 'block';
+    resultsSection.style.display = 'none';
+    mainSlots.innerHTML = '';
+    for(let i=0;i<6;i++){
+      const s = document.createElement('div');
+      s.className = 'slot';
+      s.id = 'mslot'+i;
+      s.textContent = '?';
+      mainSlots.appendChild(s);
+    }
+    bonusSlot.className = 'slot bonus';
+    bonusSlot.textContent = '?';
+    pbSlot.className = 'slot pb';
+    pbSlot.textContent = '?';
+    window.scrollTo({top: drawSection.offsetTop-20, behavior:'smooth'});
+
+    await sleep(400);
+
+    const main = drawUnique(1,40,6);
+    const bonus = drawUnique(1,40,1,main)[0];
+    const pb = rand(1,10);
+
+    for(let i=0;i<6;i++){
+      await sleep(550);
+      const s = $('mslot'+i);
+      s.textContent = main[i];
+      s.classList.add('filled');
+      ballDropSound();
+    }
+    await sleep(650);
+    bonusSlot.textContent = bonus;
+    bonusSlot.classList.add('filled');
+    beep(500,0.15,'triangle');
+
+    await sleep(750);
+    pbSlot.textContent = pb;
+    pbSlot.classList.add('filled');
+    beep(350,0.2,'sawtooth');
+
+    await sleep(500);
+    computeResults(main, bonus, pb);
+  }
+
+  function computeResults(main, bonus, pb){
+    let totalWinnings = 0;
+    let jackpotHit = false;
+    let anyWin = false;
+    let bestRow = null; // best non-jackpot winning row, by prize amount
+    resultsBody.innerHTML = '';
+
+    const rows = state.currentLines.map((line, idx)=>{
+      const mainMatches = line.numbers.filter(n=>main.includes(n)).length;
+      const hasBonus = line.numbers.includes(bonus);
+      const pbMatched = state.addPowerball && line.pb === pb;
+      const prizeInfo = getPrize(mainMatches, hasBonus, pbMatched);
+      let prizeAmount = 0;
+      if(prizeInfo){
+        anyWin = true;
+        if(prizeInfo.jackpot){
+          jackpotHit = true;
+        } else {
+          prizeAmount = prizeInfo.prize;
+          if(!bestRow || prizeAmount > bestRow.prizeAmount) bestRow = {idx, prizeInfo, prizeAmount};
+        }
+      }
+      return {idx, line, mainMatches, hasBonus, pbMatched, prizeInfo, prizeAmount};
+    });
+
+    // jackpot payout (shared once, not per line, since it's the same player)
+    if(jackpotHit){
+      totalWinnings += state.jackpot;
+    }
+    rows.forEach(r=> totalWinnings += r.prizeAmount);
+
+    // render rows
+    rows.forEach(r=>{
+      const tr = document.createElement('tr');
+      let ballsHtml = '';
+      r.line.numbers.forEach(n=>{
+        const isMatch = main.includes(n);
+        const isBonusMatch = n===bonus;
+        let cls = 'ball small';
+        if(isMatch) cls += ' matched';
+        else if(isBonusMatch) cls += ' matched-bonus';
+        ballsHtml += `<span class="${cls}">${n}</span>`;
+      });
+      let pbHtml = state.addPowerball ? `<span class="ball small pb${r.pbMatched?' matched-pb':''}">${r.line.pb}</span>` : '<span style="opacity:.4;">—</span>';
+      let divHtml = '<span style="opacity:.4;">No win</span>';
+      let prizeHtml = '<span style="opacity:.4;">—</span>';
+      if(r.prizeInfo){
+        const isJackpot = !!r.prizeInfo.jackpot;
+        divHtml = `<span class="division-tag ${isJackpot?'jackpot':'win'}">${r.prizeInfo.label}</span>`;
+        prizeHtml = `<span class="prize-cell">${isJackpot ? fmt(state.jackpot) : fmt2(r.prizeAmount)}</span>`;
+      }
+      tr.innerHTML = `<td>${r.idx+1}</td><td>${ballsHtml}</td><td>${pbHtml}</td><td>${divHtml}</td><td>${prizeHtml}</td>`;
+      resultsBody.appendChild(tr);
+    });
+
+    // banner
+    resultsSection.style.display = 'block';
+    if(jackpotHit){
+      resultBanner.className = 'result-banner jackpot';
+      resultBanner.textContent = `🎉🎊 JACKPOT!! You matched 6 numbers + Powerball and won ${fmt(state.jackpot)}!! 🎊🎉`;
+      confettiBurst(180);
+      jackpotSound();
+    } else if(anyWin){
+      resultBanner.className = 'result-banner win';
+      const bestLabel = bestRow ? bestRow.prizeInfo.label : '';
+      resultBanner.textContent = `🎉 You won ${fmt2(totalWinnings)} this draw!` + (bestLabel ? ` (Best: ${bestLabel})` : '');
+      if(totalWinnings >= 50) confettiBurst(60);
+      winSound();
+    } else {
+      resultBanner.className = 'result-banner lose';
+      resultBanner.textContent = `No prize this draw. Better luck next time! (Cost: ${fmt2(currentCost().total)})`;
+    }
+
+    // update jackpot logic
+    if(jackpotHit){
+      state.jackpot = 4000000;
+      state.mustBeWonNext = false;
+    } else {
+      let mustBeWonHandled = false;
+      if(state.mustBeWonNext){
+        // roll down jackpot to best division win this draw, if any
+        const winners = rows.filter(r=>r.prizeInfo && !r.prizeInfo.jackpot);
+        if(winners.length>0){
+          const rolldownShare = state.jackpot;
+          totalWinnings += rolldownShare;
+          resultBanner.textContent += ` 💰 Must-Be-Won rolldown added ${fmt(rolldownShare)} to your prizes!`;
+          confettiBurst(120);
+        }
+        state.jackpot = 4000000;
+        state.mustBeWonNext = false;
+        mustBeWonHandled = true;
+      }
+      if(!mustBeWonHandled){
+        const oldJackpot = state.jackpot;
+        state.jackpot += rand(1000000,3000000);
+        if(state.jackpot >= 50000000){
+          state.mustBeWonNext = true;
+        }
+        animateNumber(jackpotVal, oldJackpot, state.jackpot, 900);
+      }
+    }
+
+    // update balance & stats
+    state.balance += totalWinnings;
+    state.totalWon += totalWinnings;
+    if(totalWinnings > state.bestWin) state.bestWin = totalWinnings;
+    state.drawsPlayed += 1;
+    state.busy = false;
+    updateHeader();
+  }
+
+  // ---------- INIT ----------
+  muteBtn.textContent = '🔊 Sound On';
+  state.linesCount = 10;
+  refreshAll();
+
+})();
+</script>
+</body>
+</html>
